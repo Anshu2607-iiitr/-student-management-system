@@ -1,0 +1,542 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Student Management System</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap');
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg:        #0f1117;
+    --surface:   #181c27;
+    --surface2:  #1f2436;
+    --border:    #2a3050;
+    --accent:    #4f8ef7;
+    --accent-dim:#1e3560;
+    --green:     #34d399;
+    --red:       #f87171;
+    --yellow:    #fbbf24;
+    --text:      #e2e8f0;
+    --muted:     #64748b;
+    --radius:    10px;
+    --font:      'Inter', sans-serif;
+    --mono:      'JetBrains Mono', monospace;
+  }
+
+  body {
+    font-family: var(--font);
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    padding: 0;
+  }
+
+  /* ── TOP BAR ── */
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 18px 32px;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    position: sticky; top: 0; z-index: 100;
+  }
+  .logo {
+    display: flex; align-items: center; gap: 10px;
+    font-size: 1rem; font-weight: 700; letter-spacing: -.3px;
+  }
+  .logo-icon {
+    width: 32px; height: 32px; background: var(--accent);
+    border-radius: 8px; display: grid; place-items: center;
+    font-size: .85rem;
+  }
+  .header-stats {
+    display: flex; gap: 24px;
+  }
+  .stat-chip {
+    font-size: .75rem; font-family: var(--mono);
+    color: var(--muted); display: flex; align-items: center; gap: 5px;
+  }
+  .stat-chip strong { color: var(--text); font-size: .9rem; }
+
+  /* ── LAYOUT ── */
+  main {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 32px 24px;
+    display: grid;
+    grid-template-columns: 320px 1fr;
+    gap: 24px;
+    align-items: start;
+  }
+
+  /* ── PANEL ── */
+  .panel {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    overflow: hidden;
+  }
+  .panel-head {
+    padding: 16px 20px;
+    border-bottom: 1px solid var(--border);
+    font-weight: 600; font-size: .85rem;
+    letter-spacing: .05em; text-transform: uppercase;
+    color: var(--muted);
+    display: flex; align-items: center; justify-content: space-between;
+  }
+
+  /* ── FORM ── */
+  .form-body { padding: 20px; display: flex; flex-direction: column; gap: 14px; }
+  label { font-size: .78rem; color: var(--muted); font-weight: 500; display: block; margin-bottom: 5px; }
+  input, select {
+    width: 100%; padding: 9px 12px;
+    background: var(--bg); border: 1px solid var(--border);
+    border-radius: 7px; color: var(--text);
+    font-family: var(--font); font-size: .875rem;
+    outline: none; transition: border-color .15s;
+  }
+  input:focus, select:focus { border-color: var(--accent); }
+  select option { background: var(--surface2); }
+
+  .btn {
+    padding: 9px 16px; border: none; border-radius: 7px;
+    font-family: var(--font); font-size: .875rem; font-weight: 600;
+    cursor: pointer; transition: opacity .15s, transform .1s;
+  }
+  .btn:hover { opacity: .85; }
+  .btn:active { transform: scale(.97); }
+  .btn-primary { background: var(--accent); color: #fff; width: 100%; padding: 11px; }
+  .btn-danger  { background: transparent; color: var(--red); border: 1px solid var(--red); }
+  .btn-sm { padding: 5px 10px; font-size: .75rem; }
+
+  /* ── RIGHT SIDE ── */
+  .right { display: flex; flex-direction: column; gap: 16px; }
+
+  /* ── SEARCH / FILTER BAR ── */
+  .toolbar {
+    display: flex; gap: 10px; align-items: center;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 14px 16px;
+  }
+  .search-wrap { flex: 1; position: relative; }
+  .search-wrap input { background: var(--surface2); padding-left: 34px; }
+  .search-icon {
+    position: absolute; left: 10px; top: 50%;
+    transform: translateY(-50%); color: var(--muted); font-size: .9rem;
+  }
+  .toolbar select { width: 150px; background: var(--surface2); }
+
+  /* ── TABLE ── */
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; }
+  thead { background: var(--surface2); }
+  th {
+    padding: 11px 16px; text-align: left;
+    font-size: .72rem; font-weight: 600; text-transform: uppercase;
+    letter-spacing: .07em; color: var(--muted);
+    white-space: nowrap;
+    cursor: pointer; user-select: none;
+  }
+  th:hover { color: var(--text); }
+  th .sort-arrow { opacity: .4; margin-left: 4px; }
+  th.active .sort-arrow { opacity: 1; color: var(--accent); }
+  td {
+    padding: 13px 16px; font-size: .875rem;
+    border-bottom: 1px solid var(--border);
+    vertical-align: middle;
+  }
+  tr:last-child td { border-bottom: none; }
+  tr:hover td { background: rgba(79,142,247,.04); }
+
+  .badge {
+    display: inline-block; padding: 3px 9px;
+    border-radius: 999px; font-size: .7rem; font-weight: 600;
+  }
+  .badge-cs  { background: rgba(79,142,247,.15); color: var(--accent); }
+  .badge-ds  { background: rgba(52,211,153,.15); color: var(--green); }
+  .badge-ai  { background: rgba(251,191,36,.15);  color: var(--yellow); }
+  .badge-se  { background: rgba(248,113,113,.15); color: var(--red); }
+  .badge-net { background: rgba(167,139,250,.15); color: #a78bfa; }
+
+  .grade-pill {
+    font-family: var(--mono); font-size: .8rem; font-weight: 500;
+    display: inline-block; padding: 2px 7px; border-radius: 5px;
+  }
+  .g-a  { color: var(--green);  background: rgba(52,211,153,.1); }
+  .g-b  { color: var(--accent); background: rgba(79,142,247,.1); }
+  .g-c  { color: var(--yellow); background: rgba(251,191,36,.1); }
+  .g-d  { color: var(--red);    background: rgba(248,113,113,.1); }
+
+  .actions { display: flex; gap: 6px; }
+
+  /* ── EMPTY STATE ── */
+  .empty {
+    padding: 60px 20px; text-align: center; color: var(--muted);
+  }
+  .empty-icon { font-size: 2.5rem; margin-bottom: 10px; }
+  .empty p { font-size: .875rem; }
+
+  /* ── TOAST ── */
+  #toast {
+    position: fixed; bottom: 24px; right: 24px;
+    background: var(--surface2); border: 1px solid var(--border);
+    color: var(--text); padding: 12px 18px; border-radius: 9px;
+    font-size: .85rem; font-weight: 500;
+    box-shadow: 0 8px 24px rgba(0,0,0,.4);
+    opacity: 0; transform: translateY(12px);
+    transition: opacity .2s, transform .2s;
+    pointer-events: none; z-index: 999;
+    display: flex; align-items: center; gap: 8px;
+  }
+  #toast.show { opacity: 1; transform: translateY(0); }
+
+  /* ── MODAL (edit) ── */
+  .overlay {
+    position: fixed; inset: 0; background: rgba(0,0,0,.65);
+    display: none; place-items: center; z-index: 200;
+  }
+  .overlay.open { display: grid; }
+  .modal {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 14px; width: 380px; padding: 28px;
+  }
+  .modal h3 { margin-bottom: 20px; font-size: 1rem; }
+  .modal-actions { display: flex; gap: 10px; margin-top: 20px; }
+  .modal-actions .btn { flex: 1; }
+
+  /* ── ROW COUNT ── */
+  .row-count { font-size: .75rem; color: var(--muted); font-family: var(--mono); }
+
+  @media (max-width: 900px) {
+    main { grid-template-columns: 1fr; }
+    header { padding: 14px 16px; }
+    .header-stats { gap: 14px; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">
+    <div class="logo-icon">🎓</div>
+    Student Management System
+  </div>
+  <div class="header-stats">
+    <div class="stat-chip"><strong id="hd-total">0</strong> Students</div>
+    <div class="stat-chip"><strong id="hd-dept">0</strong> Departments</div>
+    <div class="stat-chip"><strong id="hd-avg">—</strong> Avg GPA</div>
+  </div>
+</header>
+
+<main>
+  <!-- LEFT: Add Form -->
+  <div class="panel">
+    <div class="panel-head">Add Student</div>
+    <div class="form-body">
+      <div>
+        <label>Full Name *</label>
+        <input id="f-name" type="text" placeholder="e.g. Priya Sharma">
+      </div>
+      <div>
+        <label>Student ID *</label>
+        <input id="f-id" type="text" placeholder="e.g. STU-2024-001">
+      </div>
+      <div>
+        <label>Email</label>
+        <input id="f-email" type="email" placeholder="student@university.edu">
+      </div>
+      <div>
+        <label>Department</label>
+        <select id="f-dept">
+          <option value="">— Select —</option>
+          <option value="CS">Computer Science</option>
+          <option value="DS">Data Science</option>
+          <option value="AI">Artificial Intelligence</option>
+          <option value="SE">Software Engineering</option>
+          <option value="NET">Networking</option>
+        </select>
+      </div>
+      <div>
+        <label>Year</label>
+        <select id="f-year">
+          <option value="">— Select —</option>
+          <option>1st Year</option>
+          <option>2nd Year</option>
+          <option>3rd Year</option>
+          <option>4th Year</option>
+        </select>
+      </div>
+      <div>
+        <label>GPA (0.0 – 10.0)</label>
+        <input id="f-gpa" type="number" min="0" max="10" step="0.1" placeholder="e.g. 8.5">
+      </div>
+      <button class="btn btn-primary" onclick="addStudent()">+ Add Student</button>
+    </div>
+  </div>
+
+  <!-- RIGHT: Table -->
+  <div class="right">
+    <div class="toolbar">
+      <div class="search-wrap">
+        <span class="search-icon">🔍</span>
+        <input id="search" type="text" placeholder="Search by name, ID, or email…" oninput="renderTable()">
+      </div>
+      <select id="filter-dept" onchange="renderTable()">
+        <option value="">All Depts</option>
+        <option value="CS">CS</option>
+        <option value="DS">DS</option>
+        <option value="AI">AI</option>
+        <option value="SE">SE</option>
+        <option value="NET">NET</option>
+      </select>
+      <select id="filter-year" onchange="renderTable()">
+        <option value="">All Years</option>
+        <option>1st Year</option>
+        <option>2nd Year</option>
+        <option>3rd Year</option>
+        <option>4th Year</option>
+      </select>
+    </div>
+
+    <div class="panel">
+      <div class="panel-head">
+        Student Records
+        <span class="row-count" id="row-count"></span>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th onclick="sort('id')">ID <span class="sort-arrow" id="arr-id">↕</span></th>
+              <th onclick="sort('name')">Name <span class="sort-arrow" id="arr-name">↕</span></th>
+              <th onclick="sort('dept')">Dept <span class="sort-arrow" id="arr-dept">↕</span></th>
+              <th onclick="sort('year')">Year <span class="sort-arrow" id="arr-year">↕</span></th>
+              <th onclick="sort('gpa')">GPA <span class="sort-arrow" id="arr-gpa">↕</span></th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="tbody"></tbody>
+        </table>
+        <div id="empty-state" class="empty" style="display:none">
+          <div class="empty-icon">📭</div>
+          <p>No students found. Try a different search or add a new student.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</main>
+
+<!-- Edit Modal -->
+<div class="overlay" id="overlay" onclick="closeModal(event)">
+  <div class="modal">
+    <h3>Edit Student</h3>
+    <div style="display:flex;flex-direction:column;gap:14px">
+      <div><label>Full Name</label><input id="e-name" type="text"></div>
+      <div><label>Email</label><input id="e-email" type="email"></div>
+      <div><label>Department</label>
+        <select id="e-dept">
+          <option value="">— Select —</option>
+          <option value="CS">Computer Science</option>
+          <option value="DS">Data Science</option>
+          <option value="AI">Artificial Intelligence</option>
+          <option value="SE">Software Engineering</option>
+          <option value="NET">Networking</option>
+        </select>
+      </div>
+      <div><label>Year</label>
+        <select id="e-year">
+          <option value="">— Select —</option>
+          <option>1st Year</option><option>2nd Year</option>
+          <option>3rd Year</option><option>4th Year</option>
+        </select>
+      </div>
+      <div><label>GPA</label><input id="e-gpa" type="number" min="0" max="10" step="0.1"></div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn" style="background:var(--surface2);color:var(--text)" onclick="closeModal()">Cancel</button>
+      <button class="btn btn-primary" onclick="saveEdit()">Save Changes</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast">✓ <span id="toast-msg"></span></div>
+
+<script>
+  // ── SEED DATA ──
+  let students = [
+    { id:'STU-2024-001', name:'Priya Sharma',     email:'priya@uni.edu',   dept:'CS',  year:'2nd Year', gpa:9.2 },
+    { id:'STU-2024-002', name:'Arjun Mehta',      email:'arjun@uni.edu',   dept:'DS',  year:'3rd Year', gpa:8.7 },
+    { id:'STU-2024-003', name:'Sneha Patel',       email:'sneha@uni.edu',   dept:'AI',  year:'1st Year', gpa:7.4 },
+    { id:'STU-2024-004', name:'Rohan Verma',       email:'rohan@uni.edu',   dept:'SE',  year:'4th Year', gpa:8.1 },
+    { id:'STU-2024-005', name:'Ananya Krishnan',   email:'ananya@uni.edu',  dept:'NET', year:'2nd Year', gpa:6.9 },
+    { id:'STU-2024-006', name:'Kabir Singh',       email:'kabir@uni.edu',   dept:'CS',  year:'3rd Year', gpa:9.5 },
+  ];
+
+  let sortKey = '', sortDir = 1, editIdx = null;
+
+  // ── DEPT HELPERS ──
+  const DEPT_LABEL = { CS:'Computer Science', DS:'Data Science', AI:'Artificial Intelligence', SE:'Software Engineering', NET:'Networking' };
+  const DEPT_CLASS = { CS:'badge-cs', DS:'badge-ds', AI:'badge-ai', SE:'badge-se', NET:'badge-net' };
+
+  function gradeClass(g) {
+    if (g >= 9) return 'g-a';
+    if (g >= 7) return 'g-b';
+    if (g >= 5) return 'g-c';
+    return 'g-d';
+  }
+
+  // ── RENDER ──
+  function renderTable() {
+    const q    = document.getElementById('search').value.toLowerCase();
+    const dept = document.getElementById('filter-dept').value;
+    const year = document.getElementById('filter-year').value;
+
+    let rows = students.filter(s => {
+      const text = `${s.name} ${s.id} ${s.email}`.toLowerCase();
+      return (!q || text.includes(q))
+          && (!dept || s.dept === dept)
+          && (!year || s.year === year);
+    });
+
+    if (sortKey) {
+      rows.sort((a, b) => {
+        let av = a[sortKey], bv = b[sortKey];
+        if (typeof av === 'string') av = av.toLowerCase(), bv = bv.toLowerCase();
+        return (av < bv ? -1 : av > bv ? 1 : 0) * sortDir;
+      });
+    }
+
+    const tbody = document.getElementById('tbody');
+    const empty = document.getElementById('empty-state');
+    document.getElementById('row-count').textContent = `${rows.length} of ${students.length}`;
+
+    if (!rows.length) { tbody.innerHTML = ''; empty.style.display = 'block'; }
+    else {
+      empty.style.display = 'none';
+      tbody.innerHTML = rows.map((s, i) => {
+        const ri = students.indexOf(s);
+        return `<tr>
+          <td style="font-family:var(--mono);font-size:.78rem;color:var(--muted)">${s.id}</td>
+          <td>
+            <div style="font-weight:500">${s.name}</div>
+            <div style="font-size:.75rem;color:var(--muted);margin-top:2px">${s.email || '—'}</div>
+          </td>
+          <td><span class="badge ${DEPT_CLASS[s.dept] || ''}">${s.dept || '—'}</span></td>
+          <td style="font-size:.82rem">${s.year || '—'}</td>
+          <td><span class="grade-pill ${gradeClass(s.gpa)}">${s.gpa?.toFixed(1) ?? '—'}</span></td>
+          <td><div class="actions">
+            <button class="btn btn-sm" style="background:var(--accent-dim);color:var(--accent)" onclick="openEdit(${ri})">Edit</button>
+            <button class="btn btn-sm btn-danger" onclick="deleteStudent(${ri})">Delete</button>
+          </div></td>
+        </tr>`;
+      }).join('');
+    }
+    updateHeader();
+  }
+
+  function updateHeader() {
+    document.getElementById('hd-total').textContent = students.length;
+    const depts = new Set(students.map(s => s.dept).filter(Boolean));
+    document.getElementById('hd-dept').textContent = depts.size;
+    const gpas = students.map(s => s.gpa).filter(g => g != null);
+    document.getElementById('hd-avg').textContent = gpas.length
+      ? (gpas.reduce((a,b) => a+b, 0) / gpas.length).toFixed(2)
+      : '—';
+  }
+
+  // ── SORT ──
+  function sort(key) {
+    if (sortKey === key) sortDir *= -1; else { sortKey = key; sortDir = 1; }
+    ['id','name','dept','year','gpa'].forEach(k => {
+      const el = document.getElementById(`arr-${k}`);
+      const th = el?.closest('th');
+      el.textContent = '↕'; th?.classList.remove('active');
+    });
+    const el = document.getElementById(`arr-${key}`);
+    el.textContent = sortDir === 1 ? '↑' : '↓';
+    el?.closest('th')?.classList.add('active');
+    renderTable();
+  }
+
+  // ── ADD ──
+  function addStudent() {
+    const name  = document.getElementById('f-name').value.trim();
+    const sid   = document.getElementById('f-id').value.trim();
+    const email = document.getElementById('f-email').value.trim();
+    const dept  = document.getElementById('f-dept').value;
+    const year  = document.getElementById('f-year').value;
+    const gpa   = parseFloat(document.getElementById('f-gpa').value);
+
+    if (!name) return toast('⚠️ Name is required', '#fbbf24');
+    if (!sid)  return toast('⚠️ Student ID is required', '#fbbf24');
+    if (students.some(s => s.id === sid)) return toast('⚠️ Student ID already exists', '#fbbf24');
+
+    students.push({ id: sid, name, email, dept, year, gpa: isNaN(gpa) ? null : gpa });
+    ['f-name','f-id','f-email','f-gpa'].forEach(id => document.getElementById(id).value = '');
+    document.getElementById('f-dept').value = '';
+    document.getElementById('f-year').value = '';
+    renderTable();
+    toast('Student added successfully');
+  }
+
+  // ── DELETE ──
+  function deleteStudent(i) {
+    const name = students[i].name;
+    students.splice(i, 1);
+    renderTable();
+    toast(`Deleted ${name}`);
+  }
+
+  // ── EDIT ──
+  function openEdit(i) {
+    editIdx = i;
+    const s = students[i];
+    document.getElementById('e-name').value  = s.name;
+    document.getElementById('e-email').value = s.email || '';
+    document.getElementById('e-dept').value  = s.dept || '';
+    document.getElementById('e-year').value  = s.year || '';
+    document.getElementById('e-gpa').value   = s.gpa ?? '';
+    document.getElementById('overlay').classList.add('open');
+  }
+  function saveEdit() {
+    if (editIdx === null) return;
+    const s = students[editIdx];
+    s.name  = document.getElementById('e-name').value.trim() || s.name;
+    s.email = document.getElementById('e-email').value.trim();
+    s.dept  = document.getElementById('e-dept').value;
+    s.year  = document.getElementById('e-year').value;
+    const g = parseFloat(document.getElementById('e-gpa').value);
+    s.gpa   = isNaN(g) ? null : g;
+    closeModal();
+    renderTable();
+    toast('Changes saved');
+  }
+  function closeModal(e) {
+    if (e && e.target !== document.getElementById('overlay')) return;
+    document.getElementById('overlay').classList.remove('open');
+    editIdx = null;
+  }
+
+  // ── TOAST ──
+  let toastTimer;
+  function toast(msg, color) {
+    const el = document.getElementById('toast');
+    const msgEl = document.getElementById('toast-msg');
+    msgEl.textContent = msg;
+    el.style.borderColor = color || 'var(--green)';
+    el.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove('show'), 2800);
+  }
+
+  // ── INIT ──
+  renderTable();
+</script>
+</body>
+</html>
